@@ -26,11 +26,14 @@ public:
     std::string input;    // first positional argument
     std::string output;   // second positional argument
     bool open = false;    // --open : show the result in the default viewer
+    bool runTests = false; // --test : run the unit tests instead (no files needed)
 
     // Every image operation, in the order it was typed:
     //   ./imgtool a.png b.png -b 20 -g -r 90
     //   order = { {"brighten", 20}, {"grayscale", 0}, {"rotate", 90} }
-    std::vector<Operation> order;   // P03: you add --invert / -i -> {"invert", 0}
+    //
+    //   --preset sketch   ->   {"sketch", 0}   (the factory knows the presets)
+    std::vector<Operation> order;
 
     // Reads argc/argv and returns a fully validated Args.
     // On any error: prints a colored error + usage line and exits(1).

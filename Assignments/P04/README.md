@@ -13,12 +13,12 @@ cmake --build build
 ```bash
 ./build/imgtool images/Hulda.png out.png --sharpen
 ./build/imgtool images/my_82_jeep.png out.jpg --sharpen --emboss
-./build/imgtool images/Hulda.png out.png --edge -i
+./build/imgtool images/Hulda.png out.png -e -i
 ./build/imgtool images/Hulda.png out.png -b 20 --preset sketch -r 90
 ./build/imgtool images/kenzie_dax_ou_game.jpg out.jpg --preset relief
 ```
 
-Kernel flags: `-l`/`--blur`, `-n`/`--gaussian`, `-s`/`--sharpen`, `-e`/`--edge`, `-m`/`--emboss`.
+Presets also work with `-p`. Kernel flags: `-l`/`--blur`, `-n`/`--gaussian`, `-s`/`--sharpen`, `-e`/`--edgeDetect`, `-m`/`--emboss`.
 
 ## My preset: `relief`
 
@@ -28,7 +28,7 @@ the edges back.
 
 ## Design notes
 
-- Kernel filters reuse the nearest edge pixel at the image border.
+- Kernel filters leave the image border unchanged (the provided `KernelFilter`).
 - Extra credit: `Color::fromHSL`, `Matrix<T>::map`, and a 5x5 Gaussian
   (`Kernel::gaussianBlur5`), each with tests.
 
@@ -37,7 +37,22 @@ the edges back.
 ```text
 PASS Matrix rows
 PASS Matrix cols
-PASS Matrix at
+PASS Matrix at(1, 2)
+PASS Matrix at(2, 0) throws
+PASS Matrix wrong value count throws
+PASS Matrix forEach doubles
+PASS Color clamps in constructor
+PASS Color + int clamps
+PASS Color * 0.5
+PASS Color fromHex
+PASS Color fromHex bad input throws
+PASS Color operator[] green
+PASS sharpen sums to 1 (within 0.000000)
+PASS edgeDetect sums to 0 (within 0.000000)
+PASS 2x2 kernel throws
+PASS nested pipeline name
+PASS nested pipeline applies in order
+PASS Matrix last element
 PASS Matrix output
 PASS Matrix row too big
 PASS Matrix negative index
@@ -45,7 +60,7 @@ PASS Matrix wrong value count
 PASS empty Matrix
 PASS empty Matrix rows
 PASS empty Matrix at
-PASS Matrix<double> forEach
+PASS Matrix<double> forEach (within 0.000000)
 PASS Matrix<Color> fill
 PASS Matrix copy is equal
 PASS Matrix copy is independent
@@ -77,20 +92,20 @@ PASS Color output
 PASS HSL red
 PASS HSL green
 PASS HSL gray
-PASS identity sum
-PASS boxBlur sum
-PASS gaussianBlur sum
-PASS sharpen sum
-PASS edgeDetect sum
-PASS emboss sum
+PASS identity sum (within 0.000000)
+PASS boxBlur sum (within 0.000000)
+PASS gaussianBlur sum (within 0.000000)
+PASS sharpen sum (within 0.000000)
+PASS edgeDetect sum (within 0.000000)
+PASS emboss sum (within 0.000000)
 PASS Kernel not square
 PASS Kernel even size
 PASS Kernel too small
 PASS Kernel output
 PASS 5x5 size
-PASS 5x5 sum
+PASS 5x5 sum (within 0.000000)
 PASS 5x5 center
-PASS 5x5 corner
+PASS 5x5 border unchanged
 PASS flipH
 PASS flipV
 PASS rotate 90
@@ -100,8 +115,8 @@ PASS rotate 90 changes shape
 PASS invert
 PASS grayscale
 PASS sharpen on flat is unchanged
-PASS edgeDetect on flat is black
-PASS blur spreads a dot
+PASS edgeDetect flat center is black
+PASS blur averages the center
 PASS sharpen center
 PASS nested name
 PASS nested apply
@@ -109,5 +124,5 @@ PASS sketch name
 PASS soft name
 PASS relief name
 PASS unknown preset
-ALL PASS: 74 passed, 0 failed
+ALL PASS: 89 passed, 0 failed
 ```

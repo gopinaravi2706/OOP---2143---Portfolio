@@ -1,3 +1,5 @@
+// Pipeline.cpp
+
 #include "Pipeline.h"
 
 #include <iostream>
@@ -6,8 +8,8 @@
 Pipeline::Pipeline(std::string label) : label_(std::move(label)) {}
 
 void Pipeline::add(std::unique_ptr<Filter> f) {
-    if (!f) return;
-    filters_.push_back(std::move(f));
+    if (f)
+        filters_.push_back(std::move(f));
 }
 
 void Pipeline::apply(Grid& pixels) {
@@ -15,19 +17,26 @@ void Pipeline::apply(Grid& pixels) {
         f->apply(pixels);
 }
 
-std::string Pipeline::joinedNames() const {
-    std::string result;
-    for (const auto& f : filters_) {
-        if (!result.empty()) result += " -> ";
-        result += f->name();   // virtual call, so nested pipelines expand
+std::string Pipeline::name() const {
+    std::string result = label_ + "[";
+    for (size_t i = 0; i < filters_.size(); ++i) {
+        if (i > 0) result += " -> ";
+        result += filters_[i]->name();   // virtual call, so nesting expands
     }
-    return result;
+    return result + "]";
 }
-
-std::string Pipeline::name() const { return label_ + "[" + joinedNames() + "]"; }
 
 void Pipeline::printSteps() const {
-    std::cout << "FILTERS : " << (filters_.empty() ? "(none)" : joinedNames()) << "\n";
+    std::cout << "FILTERS :";
+    if (filters_.empty()) {
+        std::cout << " (none)\n";
+        return;
+    }
+    for (size_t i = 0; i < filters_.size(); ++i)
+        std::cout << (i == 0 ? " " : " -> ") << filters_[i]->name();
+    std::cout << "\n";
 }
 
-int Pipeline::size() const { return static_cast<int>(filters_.size()); }
+int Pipeline::size() const {
+    return static_cast<int>(filters_.size());
+}

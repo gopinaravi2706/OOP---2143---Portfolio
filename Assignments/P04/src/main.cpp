@@ -1,9 +1,11 @@
-// main.cpp — P04 driver.
+// main.cpp — P04 driver.  (provided, do not modify)
 //
-// Parse -> load -> build the pipeline with the factory -> run -> save.
+//   ./imgtool --test                         run the unit tests
+//   ./imgtool in.png out.png [options]       process an image
 //
-// Compare with P02's main: there is no if/else naming filter classes.
-// main only knows about Filter (through Pipeline) and FilterFactory.
+// Identical to P03 except for --test and pipeline.apply() (was run()).
+// Kernel filters and presets needed NO changes here: they arrive through
+// the factory as plain Filters.
 
 #include "Args.h"
 #include "Console.h"
@@ -16,13 +18,12 @@
 #include <exception>
 #include <iostream>
 #include <sstream>
-#include <string>
 
 int main(int argc, char* argv[]) {
-    if (argc == 2 && std::string(argv[1]) == "--test")
-        return runTests();
-
     Args args = Args::parse(argc, argv);
+    if (args.runTests)
+        return runAllTests() ? 0 : 1;
+
     args.print();
     std::cout << "\n";
 

@@ -41,3 +41,6 @@ cmake --build build
 ## Changes to Card / Deck
 
 None.
+
+## What I learned
+This project helped me understand how to design a program using object-oriented programming principles such as composition, encapsulation, and polymorphism. I learned how to calculate Blackjack hand values while correctly handling aces as either 1 or 11 when needed. I also learned how separating the game logic from the user interface made it easier to support both a text-based view and a terminal UI.

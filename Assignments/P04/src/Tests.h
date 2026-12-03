@@ -1,4 +1,5 @@
 #pragma once
 
-// Runs every test. Returns 0 if all pass, 1 otherwise.
-int runTests();
+// Runs every unit test and prints a PASS/FAIL line for each.
+// Returns true if all of them passed.   ./build/imgtool --test
+bool runAllTests();

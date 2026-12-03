@@ -1,8 +1,8 @@
-// Image.cpp — provided (the P02 solution, minus toGrayscale).
+// Image.cpp — provided (P03's Image, moved onto Matrix<Color>).
 
 #include "Image.h"
 
-#include "stb_image.h"         // declarations only; bodies are in stb_impl.cpp
+#include "stb_image.h"
 #include "stb_image_write.h"
 
 #include <algorithm>
@@ -28,15 +28,13 @@ std::string lowerExtension(const std::string& filename) {
 Image::Image(int width, int height) {
     if (width < 1 || height < 1)
         throw std::invalid_argument("Image size must be at least 1 x 1");
-    pixels_ = Grid(height, width);
+    pixels_ = Grid(height, width);   // rows, cols — every element Color() (black)
 }
 
 Image Image::load(const std::string& filename) {
     int w = 0, h = 0, channelsInFile = 0;
 
-    // RAII: the unique_ptr owns the buffer stb_image allocates. Its custom
-    // deleter (stbi_image_free) runs when 'data' goes out of scope, on
-    // every path out of this function, including when we throw.
+    // RAII: unique_ptr frees stb's buffer on every path out of this function.
     std::unique_ptr<unsigned char, decltype(&stbi_image_free)> data(
         stbi_load(filename.c_str(), &w, &h, &channelsInFile, 3),
         &stbi_image_free);
@@ -48,7 +46,7 @@ Image Image::load(const std::string& filename) {
     const unsigned char* bytes = data.get();
     for (int row = 0; row < h; ++row) {
         for (int col = 0; col < w; ++col) {
-            int i = (row * w + col) * 3;
+            size_t i = (static_cast<size_t>(row) * w + col) * 3;
             img.pixels_(row, col) = Color(bytes[i], bytes[i + 1], bytes[i + 2]);
         }
     }
@@ -60,14 +58,11 @@ void Image::save(const std::string& filename, int jpegQuality) const {
     const int h = height();
 
     std::vector<unsigned char> buf(static_cast<size_t>(w) * h * 3);
-    for (int row = 0; row < h; ++row) {
-        for (int col = 0; col < w; ++col) {
-            size_t i = (static_cast<size_t>(row) * w + col) * 3;
-            const Color& p = pixels_(row, col);
-            buf[i + 0] = static_cast<unsigned char>(p.r());
-            buf[i + 1] = static_cast<unsigned char>(p.g());
-            buf[i + 2] = static_cast<unsigned char>(p.b());
-        }
+    size_t i = 0;
+    for (const Color& c : pixels_) {          // Matrix begin()/end(), row-major
+        buf[i++] = static_cast<unsigned char>(c.r());
+        buf[i++] = static_cast<unsigned char>(c.g());
+        buf[i++] = static_cast<unsigned char>(c.b());
     }
 
     const std::string ext = lowerExtension(filename);
@@ -84,11 +79,9 @@ void Image::save(const std::string& filename, int jpegQuality) const {
 }
 
 int Image::width() const { return pixels_.cols(); }
-
 int Image::height() const { return pixels_.rows(); }
 
 Color& Image::at(int row, int col) { return pixels_.at(row, col); }
-
 const Color& Image::at(int row, int col) const { return pixels_.at(row, col); }
 
 Grid& Image::pixels() { return pixels_; }

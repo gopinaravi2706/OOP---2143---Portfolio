@@ -1,1 +1,11 @@
 .DS_Store
+
+build/
+*.o
+*.exe
+imgtool
+game
+
+build/
+*.o
+.DS_Store

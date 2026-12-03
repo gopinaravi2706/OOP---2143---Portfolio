@@ -1,15 +1,14 @@
-# OOP-2143 Portfolio
+# Gopina Ravi
 
-This repository contains my coursework for **CMPS 2143 – Object-Oriented Programming**.
+<img src="images/me.jpg" width="200">
 
-## About
-This portfolio tracks completed programming assignments, worksheets, and course materials throughout the semester, organized to demonstrate both technical work and professional structure.
+- **Email:** gravi0327@my.msutexas.edu
+- **Course:** CMPS 2143 — Object-Oriented Programming, Fall 2026
 
-## Structure
-- **Assignments/** – Completed programming assignments
-- **Lectures/** – Notes and materials from lecture
-- **Worksheets/** – In-class and homework worksheets
-- **Resources/** – Reference materials, sample input/output, and other supporting files
+## Repository layout
 
-## Language(s)
-C++ (and Python where noted)
+- [`Assignments/`](./Assignments/): programs (P01–P04) and worksheets (W01–W06, W09)
+- `Lectures/`: notes from lecture
+- `Resources/`: reference materials
+
+C++17, built with CMake.

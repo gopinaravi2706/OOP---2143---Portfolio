@@ -1,40 +1,47 @@
+// KernelFilter.cpp — provided. Study apply(): it's the whole idea of
+// convolution in about fifteen lines.
+
 #include "KernelFilter.h"
 
-#include <algorithm>
 #include <cmath>
 #include <utility>
 
-KernelFilter::KernelFilter(const Kernel& kernel, const std::string& label)
-    : kernel_(kernel), label_(label) {}
+KernelFilter::KernelFilter(Kernel kernel, std::string label)
+    : kernel_(std::move(kernel)), label_(std::move(label)) {}
 
-std::string KernelFilter::name() const { return label_; }
+std::string KernelFilter::name() const {
+    return label_;
+}
 
 void KernelFilter::apply(Grid& pixels) {
+    const int size = kernel_.size();
+    const int half = size / 2;
     const int rows = pixels.rows();
     const int cols = pixels.cols();
-    const int half = kernel_.size() / 2;
 
-    Grid result(rows, cols);   // read from pixels, write into result
-    for (int row = 0; row < rows; ++row) {
-        for (int col = 0; col < cols; ++col) {
-            double r = 0, g = 0, b = 0;
-            for (int i = 0; i < kernel_.size(); ++i) {
-                for (int j = 0; j < kernel_.size(); ++j) {
-                    // Past the border, reuse the nearest edge pixel.
-                    const int y = std::clamp(row + i - half, 0, rows - 1);
-                    const int x = std::clamp(col + j - half, 0, cols - 1);
-                    const Color& c = pixels(y, x);
-                    const double w = kernel_(i, j);
-                    r += w * c.r();
-                    g += w * c.g();
-                    b += w * c.b();
+    // Read from an untouched copy; write into 'pixels'. (Same reason as
+    // P03's Blur: don't let already-changed pixels feed their neighbors.)
+    const Grid source = pixels;
+
+    // The 'half'-wide border has no full neighborhood, so it's left as is.
+    for (int row = half; row < rows - half; ++row) {
+        for (int col = half; col < cols - half; ++col) {
+            double sum[3] = {0.0, 0.0, 0.0};
+
+            for (int kr = 0; kr < size; ++kr) {
+                for (int kc = 0; kc < size; ++kc) {
+                    const Color& neighbor = source(row + kr - half, col + kc - half);
+                    const double weight = kernel_(kr, kc);
+                    for (int ch = 0; ch < 3; ++ch)
+                        sum[ch] += weight * neighbor[ch];   // Color::operator[]
                 }
             }
-            // Clamp once, at the end, never partway through the sum.
-            result(row, col) = Color(static_cast<int>(std::lround(r)),
-                                     static_cast<int>(std::lround(g)),
-                                     static_cast<int>(std::lround(b)));
+
+            // Sums can be negative or above 255 (sharpen, edgeDetect).
+            // Accumulate in double, then let Color's constructor clamp once.
+            pixels(row, col) = Color(static_cast<int>(std::lround(sum[0])),
+                                     static_cast<int>(std::lround(sum[1])),
+                                     static_cast<int>(std::lround(sum[2])));
         }
     }
-    pixels = std::move(result);
 }

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Image.h"   // Grid, Color
+#include "Image.h"   // Grid (= Matrix<Color>), Color
 
 #include <string>
 
@@ -18,6 +18,9 @@
 //   2. implement apply() and name() in MyFilter.cpp
 //   3. register it in FilterFactory.cpp (one line)
 //   4. teach Args the new flag
+//
+// New in P04: Pipeline is itself a Filter (the COMPOSITE pattern), and
+// KernelFilter adapts a Kernel to this interface (the ADAPTER pattern).
 // Nothing else in the program changes. That's the Open/Closed Principle:
 // open for extension (new classes), closed for modification (old code).
 // -----------------------------------------------------------------------

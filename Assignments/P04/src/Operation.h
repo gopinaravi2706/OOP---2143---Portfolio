@@ -8,6 +8,7 @@
 //   --grayscale      ->  Operation{"grayscale", 0}
 //   --brighten 20    ->  Operation{"brighten", 20}
 //   --rotate=90      ->  Operation{"rotate", 90}
+//   --preset sketch  ->  Operation{"sketch", 0}
 //
 // Why store the value WITH the name? So the same option can appear more
 // than once with different values:

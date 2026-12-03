@@ -1,5 +1,5 @@
-// Args.cpp — provided (the P02 solution). You may use your own instead.
-//
+// Args.cpp — provided (P03 parser + P04 options: kernel flags, --preset, --test).
+// You may use your own instead, if it supports the same options.
 
 #include "Args.h"
 #include "Console.h"
@@ -50,11 +50,11 @@ bool looksLikeOption(const std::string& s) {
 
 // The value for a valued option: the part after '=', or the next token.
 std::string takeValue(const std::string& flag, const std::string& inlineVal,
-                      std::vector<std::string>& tokens) {
+                      std::vector<std::string>& tokens, const std::string& what = "an integer") {
     if (!inlineVal.empty())
         return inlineVal;
     if (tokens.empty())
-        fail("'" + flag + "' requires an integer value");
+        fail("'" + flag + "' requires " + what + " value");
     if (looksLikeOption(tokens.front()))
         fail("'" + flag + "' expected a value but got option '" + tokens.front() + "'");
 
@@ -83,6 +83,12 @@ Args Args::parse(int argc, char* argv[]) {
 
     std::vector<std::string> tokens(argv + 1, argv + argc);
 
+    // --test runs the unit tests; no image files are involved.
+    if (tokens.size() == 1 && tokens.front() == "--test") {
+        args.runTests = true;
+        return args;
+    }
+
     // ---- positional ----
     if (tokens.empty())
         fail("input and output files are required");
@@ -107,29 +113,24 @@ Args Args::parse(int argc, char* argv[]) {
             args.order.push_back({"grayscale", 0});
         } else if (flag == "--blur" || flag == "-l") {
             args.order.push_back({"blur", 0});
-        } else if (flag == "--sharpen" || flag == "-s") {
-            args.order.push_back({"sharpen", 0});
-        } else if (flag == "--edge" || flag == "--edgeDetect" || flag == "-e") {
-            args.order.push_back({"edgeDetect", 0});
-        } else if (flag == "--emboss" || flag == "-m") {
-            args.order.push_back({"emboss", 0});
-        } else if (flag == "--gaussian" || flag == "-n") {
-            args.order.push_back({"gaussian", 0});
-        } else if (flag == "--preset") {
-            std::string preset = inlineVal;
-            if (preset.empty()) {
-                if (tokens.empty() || looksLikeOption(tokens.front()))
-                    fail("'--preset' requires a name");
-                preset = tokens.front();
-                tokens.erase(tokens.begin());
-            }
-            args.order.push_back({preset, 0});
         } else if (flag == "--flipH" || flag == "-h") {
             args.order.push_back({"flipH", 0});
         } else if (flag == "--flipV" || flag == "-v") {
             args.order.push_back({"flipV", 0});
         } else if (flag == "--invert" || flag == "-i") {
             args.order.push_back({"invert", 0});
+        } else if (flag == "--sharpen" || flag == "-s") {
+            args.order.push_back({"sharpen", 0});
+        } else if (flag == "--edgeDetect" || flag == "-e") {
+            args.order.push_back({"edgeDetect", 0});
+        } else if (flag == "--emboss" || flag == "-m") {
+            args.order.push_back({"emboss", 0});
+        } else if (flag == "--gaussian" || flag == "-n") {
+            args.order.push_back({"gaussian", 0});
+        } else if (flag == "--preset" || flag == "-p") {
+            // Which preset names exist is the factory's business, not
+            // Args'. An unknown name is reported when the pipeline is built.
+            args.order.push_back({takeValue(flag, inlineVal, tokens, "a preset name"), 0});
         } else if (flag == "--open") {
             args.open = true;
         } else if (flag == "--brighten" || flag == "-b") {

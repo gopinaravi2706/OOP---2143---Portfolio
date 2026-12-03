@@ -1,21 +1,35 @@
+// Color.cpp
+//
+// Rule of thumb: build every result with the Color(int, int, int)
+// constructor. It clamps, so your operators get the invariant for free.
+
 #include "Color.h"
 
-#include <algorithm>
-#include <cctype>
-#include <cmath>
+#include <algorithm>   // std::clamp
+#include <cctype>      // std::isxdigit
+#include <cmath>       // std::lround
 #include <stdexcept>
 
 namespace {
-int clampChannel(int v) { return std::clamp(v, 0, 255); }
-
 // Clamp while still a double, so a huge factor can't overflow the integer.
 int roundChannel(double v) {
     return static_cast<int>(std::lround(std::clamp(v, 0.0, 255.0)));
 }
 }  // namespace
 
-Color::Color(int r, int g, int b)
-    : r_(clampChannel(r)), g_(clampChannel(g)), b_(clampChannel(b)) {}
+// ---- provided ----
+
+int Color::clamp(int value) {
+    return std::clamp(value, 0, 255);
+}
+
+Color::Color() = default;
+
+Color::Color(int r, int g, int b) : r_(clamp(r)), g_(clamp(g)), b_(clamp(b)) {}
+
+int Color::r() const { return r_; }
+int Color::g() const { return g_; }
+int Color::b() const { return b_; }
 
 Color Color::gray(int level) { return Color(level, level, level); }
 
@@ -72,9 +86,9 @@ Color Color::operator+(const Color& o) const { return Color(r_ + o.r_, g_ + o.g_
 
 Color Color::operator-(const Color& o) const { return Color(r_ - o.r_, g_ - o.g_, b_ - o.b_); }
 
-Color Color::operator+(int amount) const {
+Color Color::operator+(int delta) const {
     // Limit amount first so the addition can't overflow.
-    const int a = std::clamp(amount, -255, 255);
+    const int a = std::clamp(delta, -255, 255);
     return Color(r_ + a, g_ + a, b_ + a);
 }
 

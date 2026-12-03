@@ -7,71 +7,99 @@
 #include <type_traits>
 #include <vector>
 
-// A rows x cols grid of any element type, stored row by row in one vector.
-// Everything is in the header because the compiler needs the full template
-// definition wherever a Matrix<T> is used.
+// -----------------------------------------------------------------------
+// Matrix<T> — a rows x cols grid of T, stored in one flat vector.
+// (definitions are below the class)
+//
+// One class template, used with two different element types:
+//   Matrix<Color>   the image's pixels      (Grid in Filter.h)
+//   Matrix<double>  a convolution kernel's weights
+//
+// Why is all of the code in the header? The compiler writes the real
+// Matrix<Color> and Matrix<double> classes from this template when it
+// sees them used. To do that it needs the full definitions, not just
+// declarations, in every .cpp that uses a Matrix. So templates live in
+// headers.
+//
+// Storage: element (r, c) lives at data_[r * cols_ + c]. One vector is
+// faster and simpler than a vector of vectors, and every row is
+// guaranteed to have the same length.
+//
+// Caution: Matrix<bool> won't compile with at()/operator() returning T&,
+// because std::vector<bool> is a SPECIALIZATION (W07) that packs bits and
+// can't hand out a bool&. Use Matrix<char> or Matrix<int> instead.
+// -----------------------------------------------------------------------
 template <typename T>
 class Matrix {
 public:
+    // An empty 0 x 0 matrix.
     Matrix() = default;
+
+    // rows x cols, every element a copy of 'fill'.
     // Throws std::invalid_argument if rows or cols is negative.
     Matrix(int rows, int cols, const T& fill = T{});
-    // Values are given row by row. Throws if the count isn't rows * cols.
+
+    // rows x cols from values listed row by row:
+    //   Matrix<int> m(2, 3, {1, 2, 3,
+    //                        4, 5, 6});
+    // Throws std::invalid_argument if values.size() != rows * cols.
     Matrix(int rows, int cols, std::initializer_list<T> values);
 
     int rows() const;
     int cols() const;
-    bool empty() const;
+    bool empty() const;   // true when there are no elements
 
-    // Bounds-checked: throws std::out_of_range.
-    T& at(int r, int c);
+    // Bounds-checked access. Throws std::out_of_range.
+    T&       at(int r, int c);
     const T& at(int r, int c) const;
 
-    // Unchecked, for tight loops.
-    T& operator()(int r, int c);
+    // Unchecked access, for tight loops where the indices are known good.
+    T&       operator()(int r, int c);
     const T& operator()(int r, int c) const;
 
-    template <typename F> void forEach(F f);
-    template <typename F> void forEach(F f) const;
+    // Calls f(element) on every element, in row-major order.
+    // f takes a T& and may change the element:
+    //   m.forEach([](int& x) { x *= 2; });
+    // F is a SECOND template parameter, on the member function itself:
+    // forEach accepts a lambda, a function pointer, or any callable.
+    template <typename F>
+    void forEach(F f);
 
-    // A new matrix holding f(element). Its element type is whatever f returns.
+    // Extra credit: a new matrix holding f(element), of whatever type f returns.
     template <typename F>
     auto map(F f) const -> Matrix<std::decay_t<std::invoke_result_t<F&, const T&>>>;
 
+    // Same shape and every element equal.
     bool operator==(const Matrix& other) const;
     bool operator!=(const Matrix& other) const;
 
-    auto begin() { return data_.begin(); }
-    auto end() { return data_.end(); }
-    auto begin() const { return data_.begin(); }
-    auto end() const { return data_.end(); }
+    // Lets you write  for (const T& x : m)  over every element.
+    typename std::vector<T>::iterator       begin() { return data_.begin(); }
+    typename std::vector<T>::iterator       end() { return data_.end(); }
+    typename std::vector<T>::const_iterator begin() const { return data_.begin(); }
+    typename std::vector<T>::const_iterator end() const { return data_.end(); }
 
 private:
-    // Rejects negative sizes before the vector is built.
-    static std::size_t count(int rows, int cols);
-    void checkBounds(int r, int c) const;
-
     int rows_ = 0;
     int cols_ = 0;
-    std::vector<T> data_;   // element (r, c) is at data_[r * cols_ + c]
+    std::vector<T> data_;
+
+    void checkIndex(int r, int c) const;
 };
+
+// =======================================================================
+// Definitions. Outside the class, every member needs the full
+//     template <typename T>
+//     ReturnType Matrix<T>::name(...)
+// prefix. The first three are done for you as examples of the syntax.
+// =======================================================================
 
 template <typename T>
 Matrix<T>::Matrix(int rows, int cols, const T& fill)
-    : rows_(rows), cols_(cols), data_(count(rows, cols), fill) {}
-
-template <typename T>
-Matrix<T>::Matrix(int rows, int cols, std::initializer_list<T> values)
-    : rows_(rows), cols_(cols), data_(values) {
-    if (data_.size() != count(rows, cols))
-        throw std::invalid_argument("Matrix: wrong number of values");
-}
-
-template <typename T>
-std::size_t Matrix<T>::count(int rows, int cols) {
+    : rows_(rows), cols_(cols) {
     if (rows < 0 || cols < 0)
-        throw std::invalid_argument("Matrix: size cannot be negative");
-    return static_cast<std::size_t>(rows) * static_cast<std::size_t>(cols);
+        throw std::invalid_argument("Matrix dimensions can't be negative");
+    data_.assign(static_cast<size_t>(rows) * cols, fill);
 }
 
 template <typename T>
@@ -81,10 +109,33 @@ template <typename T>
 int Matrix<T>::cols() const { return cols_; }
 
 template <typename T>
-bool Matrix<T>::empty() const { return data_.empty(); }
+T& Matrix<T>::operator()(int r, int c) {
+    return data_[static_cast<size_t>(r) * cols_ + c];
+}
 
 template <typename T>
-void Matrix<T>::checkBounds(int r, int c) const {
+const T& Matrix<T>::operator()(int r, int c) const {
+    return data_[static_cast<size_t>(r) * cols_ + c];
+}
+
+// ---------------- remaining definitions ----------------
+
+template <typename T>
+Matrix<T>::Matrix(int rows, int cols, std::initializer_list<T> values)
+    : rows_(rows), cols_(cols), data_(values) {
+    if (rows < 0 || cols < 0)
+        throw std::invalid_argument("Matrix dimensions can't be negative");
+    if (data_.size() != static_cast<size_t>(rows) * cols)
+        throw std::invalid_argument("Matrix: wrong number of values");
+}
+
+template <typename T>
+bool Matrix<T>::empty() const {
+    return data_.empty();
+}
+
+template <typename T>
+void Matrix<T>::checkIndex(int r, int c) const {
     if (r < 0 || r >= rows_ || c < 0 || c >= cols_)
         throw std::out_of_range("Matrix::at(" + std::to_string(r) + ", " +
                                 std::to_string(c) + ") is out of range");
@@ -92,32 +143,23 @@ void Matrix<T>::checkBounds(int r, int c) const {
 
 template <typename T>
 T& Matrix<T>::at(int r, int c) {
-    checkBounds(r, c);
+    checkIndex(r, c);
     return (*this)(r, c);
 }
 
 template <typename T>
 const T& Matrix<T>::at(int r, int c) const {
-    checkBounds(r, c);
+    checkIndex(r, c);
     return (*this)(r, c);
 }
 
-template <typename T>
-T& Matrix<T>::operator()(int r, int c) { return data_[r * cols_ + c]; }
-
-template <typename T>
-const T& Matrix<T>::operator()(int r, int c) const { return data_[r * cols_ + c]; }
-
+// A member template inside a class template needs TWO template headers:
+// one for the class (T) and one for the member function (F).
 template <typename T>
 template <typename F>
 void Matrix<T>::forEach(F f) {
-    for (T& x : data_) f(x);
-}
-
-template <typename T>
-template <typename F>
-void Matrix<T>::forEach(F f) const {
-    for (const T& x : data_) f(x);
+    for (T& x : data_)
+        f(x);
 }
 
 template <typename T>
@@ -133,22 +175,28 @@ auto Matrix<T>::map(F f) const -> Matrix<std::decay_t<std::invoke_result_t<F&, c
 
 template <typename T>
 bool Matrix<T>::operator==(const Matrix& other) const {
-    // Shape matters: a 1x4 and a 2x2 with the same values are different.
     return rows_ == other.rows_ && cols_ == other.cols_ && data_ == other.data_;
 }
 
 template <typename T>
-bool Matrix<T>::operator!=(const Matrix& other) const { return !(*this == other); }
+bool Matrix<T>::operator!=(const Matrix& other) const {
+    return !(*this == other);
+}
 
-// One row per line, elements separated by spaces.
+// A free FUNCTION template: works for any T that has its own operator<<.
+// Print one row per line, no newline after the last row:
+//   [1, 2, 3]
+//   [4, 5, 6]
 template <typename T>
 std::ostream& operator<<(std::ostream& os, const Matrix<T>& m) {
     for (int r = 0; r < m.rows(); ++r) {
+        if (r > 0) os << '\n';
+        os << '[';
         for (int c = 0; c < m.cols(); ++c) {
-            if (c > 0) os << ' ';
+            if (c > 0) os << ", ";
             os << m(r, c);
         }
-        os << '\n';
+        os << ']';
     }
     return os;
 }

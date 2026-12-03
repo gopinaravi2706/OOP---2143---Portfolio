@@ -7,6 +7,7 @@
 #include "FlipV.h"
 #include "Grayscale.h"
 #include "Invert.h"
+#include "Kernel.h"
 #include "KernelFilter.h"
 #include "Pipeline.h"
 #include "Rotate.h"
@@ -15,14 +16,17 @@
 
 namespace {
 
-// A Creator for a Kernel wrapped in the adapter.
-FilterFactory::Creator kernel(const Kernel& k, const std::string& label) {
-    return [k, label](const Operation&) { return std::make_unique<KernelFilter>(k, label); };
+// Builds a Creator for a kernel filter.
+FilterFactory::Creator kernel(Kernel (*makeKernel)(), const std::string& label) {
+    return [makeKernel, label](const Operation&) {
+        return std::make_unique<KernelFilter>(makeKernel(), label);
+    };
 }
 
-// A Creator that builds a named Pipeline from a list of steps. Captures by
-// value because the lambda runs long after preset() has returned.
-FilterFactory::Creator preset(const std::string& label, const std::vector<Operation>& steps) {
+// Builds a Creator for a preset: a Pipeline (Composite) of registered
+// filters. label and steps are captured by value because the lambda runs
+// after preset() has returned.
+FilterFactory::Creator preset(const std::string& label, std::vector<Operation> steps) {
     return [label, steps](const Operation&) {
         auto pipeline = std::make_unique<Pipeline>(label);
         for (const Operation& step : steps)
@@ -35,22 +39,22 @@ FilterFactory::Creator preset(const std::string& label, const std::vector<Operat
 
 const std::map<std::string, FilterFactory::Creator>& FilterFactory::registry() {
     static const std::map<std::string, Creator> table = {
-        // single filters
+        // P03 filters
         {"brighten",  [](const Operation& op) { return std::make_unique<Brighten>(op.value); }},
-        {"grayscale", [](const Operation&)    { return std::make_unique<Grayscale>(); }},
-        {"flipH",     [](const Operation&)    { return std::make_unique<FlipH>(); }},
-        {"flipV",     [](const Operation&)    { return std::make_unique<FlipV>(); }},
+        {"flipH",     [](const Operation&) { return std::make_unique<FlipH>(); }},
+        {"flipV",     [](const Operation&) { return std::make_unique<FlipV>(); }},
+        {"grayscale", [](const Operation&) { return std::make_unique<Grayscale>(); }},
+        {"invert",    [](const Operation&) { return std::make_unique<Invert>(); }},
         {"rotate",    [](const Operation& op) { return std::make_unique<Rotate>(op.value); }},
-        {"invert",    [](const Operation&)    { return std::make_unique<Invert>(); }},
 
-        // kernel filters
-        {"blur",       kernel(Kernel::boxBlur(), "blur")},
-        {"gaussian",   kernel(Kernel::gaussianBlur(), "gaussian")},
-        {"sharpen",    kernel(Kernel::sharpen(), "sharpen")},
-        {"edgeDetect", kernel(Kernel::edgeDetect(), "edgeDetect")},
-        {"emboss",     kernel(Kernel::emboss(), "emboss")},
+        // Kernel filters (Adapter)
+        {"blur",       kernel(&Kernel::boxBlur, "blur")},
+        {"gaussian",   kernel(&Kernel::gaussianBlur, "gaussian")},
+        {"sharpen",    kernel(&Kernel::sharpen, "sharpen")},
+        {"edgeDetect", kernel(&Kernel::edgeDetect, "edgeDetect")},
+        {"emboss",     kernel(&Kernel::emboss, "emboss")},
 
-        // presets
+        // Presets (Composite)
         {"sketch", preset("sketch", {{"grayscale", 0}, {"edgeDetect", 0}, {"invert", 0}})},
         {"soft",   preset("soft",   {{"gaussian", 0}, {"gaussian", 0}, {"brighten", 15}})},
         {"relief", preset("relief", {{"grayscale", 0}, {"gaussian", 0}, {"emboss", 0},

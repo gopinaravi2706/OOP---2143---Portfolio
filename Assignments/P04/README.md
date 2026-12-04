@@ -22,15 +22,12 @@ Presets also work with `-p`. Kernel flags: `-l`/`--blur`, `-n`/`--gaussian`, `-s
 
 ## My preset: `relief`
 
-grayscale -> gaussian -> emboss -> sharpen. Grayscale removes color, the
-Gaussian blur softens noise, emboss gives a raised look, and sharpen brings
-the edges back.
+grayscale -> gaussian -> emboss -> sharpen. The grayscale step removed all color from the image. Gaussian blur smoothed the image and reduced small details, while emboss created a raised texture effect. The sharpen filter then made the outlines and important features stand out more clearly.
 
 ## Design notes
 
-- Kernel filters leave the image border unchanged (the provided `KernelFilter`).
-- Extra credit: `Color::fromHSL`, `Matrix<T>::map`, and a 5x5 Gaussian
-  (`Kernel::gaussianBlur5`), each with tests.
+- Kernel filters keep the border pixels unchanged to avoid accessing pixels outside the image.
+- Extra credit features include Color::fromHSL, Matrix<T>::map, and a 5x5 Gaussian kernel implementation, each tested separately.
 
 ## Output of `--test`
 

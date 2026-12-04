@@ -27,7 +27,7 @@ grayscale -> gaussian -> emboss -> sharpen. The grayscale step removed all color
 ## Design notes
 
 - Kernel filters keep the border pixels unchanged to avoid accessing pixels outside the image.
-- Extra credit features include Color::fromHSL, Matrix<T>::map, and a 5x5 Gaussian kernel implementation, each tested separately.
+- Extra credit features include Color::fromHSL, `Matrix<T>::map`, and a 5x5 Gaussian kernel implementation, each tested separately.
 
 ## Output of `--test`
 
